@@ -1,0 +1,14 @@
+target/
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+
+.cache/
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md

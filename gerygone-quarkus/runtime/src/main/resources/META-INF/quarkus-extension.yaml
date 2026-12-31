@@ -1,0 +1,11 @@
+name: "Gerygone"
+description: "Rejects or cleans suspicious text in JSON requests while Jackson reads them"
+metadata:
+  keywords:
+    - "gerygone"
+    - "json"
+    - "security"
+    - "validation"
+  categories:
+    - "security"
+  status: "experimental"
