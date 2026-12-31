@@ -39,7 +39,7 @@ Two annotations are enough: `@Sanitised` sets a policy and `@Unsanitised` opts a
 ```java
 @Sanitised(checks = {HIDDEN_CHARS, CONTROL_CHARS, MONGO_OPERATORS}, onViolation = REJECT)
 public record CommentRequest(
-        @Sanitised(checks = LOOKALIKES, onViolation = REJECT) String username,
+        @Sanitised(checks = {LOOKALIKES, HIDDEN_CHARS}, onViolation = REJECT) String username,
         @Sanitised(checks = {HTML, HIDDEN_CHARS}, onViolation = CLEAN) String comment,
         @Unsanitised(reason = "hashed, never rendered") String password,
         Map<String, Object> metadata) {}
@@ -104,7 +104,7 @@ Version 1 ships seven checks. Three are on by default because they should rarely
 
 | Check | Default | Looks for | Allowed actions |
 | --- | --- | --- | --- |
-| `HIDDEN_CHARS` | On | Zero-width and bidirectional control characters, except joiners in valid emoji and scripts that need them | All |
+| `HIDDEN_CHARS` | On | Zero-width and bidirectional control characters, except joiners in valid emoji and scripts that need them, and zero-width spaces next to a Thai, Lao, Khmer or Burmese letter | All |
 | `CONTROL_CHARS` | On | Control characters other than tab and line breaks | All |
 | `MONGO_OPERATORS` | On | Map or `JsonNode` keys starting with `$` | `REJECT`, `REPORT`; `CLEAN` acts as `REJECT` |
 | `LINE_BREAKS` | Off | Line breaks in single-line fields, which can forge log entries | All |
@@ -116,6 +116,8 @@ A combination outside the last column fails at startup. The one exception is `MO
 
 - **`LOOKALIKES` has limits.** ICU4J caught a Cyrillic letter inside `paypal`, but not a word written entirely in Cyrillic lookalikes. Catching those needs a comparison against known names.
 - **`SQL` stays noisy.** The 2017 `sql-injection-safe` library rejected 7 of 8 harmless sentences and accepted 4 of 7 injection-style strings in a small test.
+- **Two checks were loosened after measuring false positives.** On public text, `HIDDEN_CHARS` rejected 7.7% of Khmer and 6.8% of Burmese sentences, because writers put zero-width spaces between words. Accepting one next to a letter of those scripts cut that to 0.3% and 0.7%, counting the rule on runs below. In `SQL`, `is`, `like` and `between` now count as a comparison only when a SQL operand follows. That cut flags on ordinary English posts from 0.27% to 0.08%, and the number of sqlmap-derived attack strings caught did not change.
+- **`HIDDEN_CHARS` limits hidden text that could reach a language model.** Every default ignorable character in Unicode is a violation unless the text around it needs it, and never two in a row outside emoji. Tag characters are accepted only in the flags of England, Scotland and Wales, and ideographic selectors only up to `U+E010F`, which covers all but 21 of the 29,437 registered variants. Some languages need invisible characters, so one per visible character can remain. Visible instructions are not covered.
 - **`MONGO_OPERATORS` does not cover string templates.** [CVE-2026-59342](https://spring.io/security/cve-2026-59342) shows injection through ordinary strings in certain Spring Data MongoDB queries.
 
 **Left for later:** path traversal, spreadsheet formulas and URL allow-lists.

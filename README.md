@@ -13,7 +13,7 @@ The name comes from a small Australian bird that throws cuckoo chicks out of its
 ```java
 @Sanitised
 public record CommentRequest(
-        @Sanitised(checks = Check.LOOKALIKES) String username,
+        @Sanitised(checks = {Check.LOOKALIKES, Check.HIDDEN_CHARS}) String username,
         @Sanitised(checks = {Check.HTML, Check.HIDDEN_CHARS}, onViolation = Action.CLEAN) String comment,
         @Unsanitised(reason = "hashed, never rendered") String password,
         Map<String, Object> metadata) {}
@@ -45,7 +45,7 @@ gerygone.validate(mapper, List.of(CommentRequest.class)); // optional: find mist
 
 | Check | Default | Finds | `CLEAN` |
 | --- | --- | --- | --- |
-| `HIDDEN_CHARS` | On | Zero-width, bidirectional and other invisible characters, except where emoji and scripts need them | Removes them |
+| `HIDDEN_CHARS` | On | Zero-width, bidirectional and other invisible characters, except where emoji and scripts need them, such as word breaks in Khmer | Removes them |
 | `CONTROL_CHARS` | On | Control characters other than tab and line breaks, and malformed Unicode | Removes them |
 | `MONGO_OPERATORS` | On | Map and tree keys that start with `$` | Rejects them |
 | `LINE_BREAKS` | Off | Line breaks, for single-line fields | Replaces each run with a space |
@@ -76,7 +76,11 @@ Implement `io.github.mfortunat.gerygone.spi.TextCheck`, list it in `META-INF/ser
 
 ## Limits
 
-- **`SQL` misses attacks and flags harmless text.** Try it with `REPORT` first.
+- **`SQL` misses attacks and flags harmless text.** It flagged 0.08% of 568,550 public reviews, answers and comments, and 9% of 16,000 programming questions. Try it with `REPORT` first.
+- **`HIDDEN_CHARS` accepts single invisible characters that a script or an emoji needs**, such as joiners in Persian and Hindi and zero-width spaces in Khmer. Two names in those scripts can look the same and still differ, and a sender could encode a few bits per visible character. Outside emoji, two in a row are always a violation.
+- **`HIDDEN_CHARS` accepts only the England, Scotland and Wales tag flags.** Other regional flags, such as Texas, are violations.
+- **Visible instructions to a language model are not covered.** Treat text that you pass to one as untrusted.
+- **`LOOKALIKES` judges the whole value.** Do not use it on free text or company names: a Greek sentence that mentions `email` counts as mixed script.
 - **`LOOKALIKES` accepts a word written entirely in one other script**, even if every letter looks Latin. Compare new names against existing ones to catch those.
 - **`HTML` with `CLEAN` returns HTML** when the text contains markup, so `&` becomes `&amp;`. Text without markup is unchanged.
 - **The policy applies wherever the mapper reads the class**, including message queues. Use dedicated request classes.

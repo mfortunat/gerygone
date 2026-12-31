@@ -20,7 +20,10 @@ final class SqlCheck implements TextCheck {
 
     // ' OR ... comparison. Two patterns, because one that spans the gap retries the whole window at every quote.
     private static final Pattern CONDITION = Pattern.compile(BREAKOUT + "(or|and|xor|\\|\\||&&) ?(?:not )?");
-    private static final Pattern COMPARISON = Pattern.compile("[=<>]| like | in ?\\(| is | between | regexp ");
+    // "is", "like" and "between" are also English, so they count only when a SQL operand follows.
+    private static final String OPERAND = "(?:['\"%(@\\d]|\\w{1,30}\\()";
+    private static final Pattern COMPARISON = Pattern.compile("[=<>]| in ?\\(| regexp | like " + OPERAND
+            + "| between " + OPERAND + "| is (?:not )?(?:(?:null|true|false)\\b|distinct from )");
     private static final int GAP = 40;
 
     private static final List<Pattern> SHAPES = List.of(
