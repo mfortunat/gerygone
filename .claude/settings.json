@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn verify)",
+      "Bash(mvn test)",
+      "Bash(mvn -pl * verify)",
+      "Bash(mvn -pl * test)",
+      "Bash(mvn -pl * test -Dtest=*)"
+    ],
+    "ask": [
+      "Bash(mvn *deploy*)",
+      "Bash(git push *)"
+    ]
+  }
+}
